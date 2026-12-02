@@ -768,6 +768,73 @@ if(t&&t.exp>n+60000&&(!t.keep||t.keep>n)&&!/[?&]code=/.test(location.search))doc
       <button class="bshow shide" id="shide" aria-expanded="true" aria-controls="side" title="Rasterlar va indeks qiymatlari ustunini yashirish: xarita kengroq ko'rinadi"><span>Berkitish</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></button>
       <button class="bshow" id="bshow" hidden title="Grafiklar qatorini qayta ochish"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 10 4-4 4 4"/></svg>Ochish</button>
       <div class="bmg" id="bmg" hidden role="dialog" aria-label="Asosiy xaritalar"><div class="bmg-h"><b>Asosiy xaritalar</b><small>ArcGIS Online</small></div><div class="bmg-cur"><span>Joriy xarita</span><b id="bmg-c"></b></div><div class="bmg-g" id="bmg-g"></div></div>
+<style id="film-css">/* kontur tanlanganda: oylar ruletkasi (index rastri konturda, qiymat, sana) */
+.film{position:absolute;left:8px;bottom:8px;z-index:9;pointer-events:auto;display:flex;flex-direction:column;gap:6px;max-width:980px;
+  background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:8px 10px 8px;backdrop-filter:blur(9px);box-shadow:0 10px 26px rgba(0,0,0,.35);color:var(--tx)}
+.film[hidden]{display:none}
+.film .fl-h{display:flex;align-items:center;gap:8px;font:600 12.5px var(--body,inherit);line-height:1.2}
+.film .fl-h small{font-weight:500;opacity:.7}
+.film .fl-h .x{margin-left:auto;width:24px;height:24px;border:0;border-radius:6px;background:none;color:inherit;font:600 16px/1 inherit;cursor:pointer}
+.film .fl-h .x:hover{background:rgba(127,127,127,.2)}
+.film .fl-r{display:flex;gap:8px;min-width:0}
+.film .fl-s{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;padding-bottom:4px;min-width:0;flex:1 1 auto;scrollbar-width:thin}
+.film .fc{position:relative;flex:none;width:150px;height:104px;padding:0;border-radius:10px;border:2px solid transparent;overflow:hidden;cursor:pointer;
+  background:#0f1d14 linear-gradient(135deg,rgba(255,255,255,.05),rgba(255,255,255,0));color:#fff}
+.film .fc:hover{border-color:rgba(127,208,108,.6)}
+.film .fc.on{border-color:#7fd06c;box-shadow:0 0 0 1px #7fd06c inset}
+.film .fc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.film .fc .fv{position:absolute;left:0;right:0;top:34%;text-align:center;font:700 19px var(--display,inherit);text-shadow:0 1px 4px rgba(0,0,0,.85)}
+.film .fc .fd{position:absolute;left:0;right:0;bottom:5px;text-align:center;font:600 11.5px var(--body,inherit);text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.film .fc .ok{position:absolute;right:5px;top:5px;width:18px;height:18px;border-radius:50%;background:#3f8f49;border:2px solid #fff;display:none}
+.film .fc .ok::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.film .fc.on .ok{display:block}
+.film .fc.ld::before{content:"";position:absolute;left:50%;top:40%;width:16px;height:16px;margin:-8px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#7fd06c;animation:flsp 1s linear infinite}
+@keyframes flsp{to{transform:rotate(360deg)}}
+.film .fc.nd .fv{font-size:13px;opacity:.75}
+.film .fl-sc{flex:none;width:40px;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 10.5px var(--body,inherit)}
+.film .fl-sc .tr{position:relative;flex:1;width:8px;border-radius:5px;min-height:50px}
+.film .fl-sc .hd{position:absolute;left:-5px;right:-5px;height:7px;margin-top:-4px;border-radius:4px;background:#fff;border:2px solid #2e6b34;transition:top .25s}
+html[data-theme="light"] .film{box-shadow:0 10px 26px rgba(60,48,30,.2)}
+</style>
+<style id="mcol-css">/* xarita tugmalari: o'ng chetda tik ustun, faqat belgilar (yozuv sichqoncha ustida - title) */
+.hole .mctl{top:8px;bottom:8px;width:42px;background:none;border:0;padding:0;backdrop-filter:none;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
+.hole .mctl .mg{display:flex;flex-direction:column;gap:7px;pointer-events:auto}
+.hole .mctl button{width:40px;height:40px;min-width:0;padding:0;justify-content:center;gap:0;font-size:0;border-radius:10px;color:var(--tx);
+  background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(9px);box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.hole .mctl button:hover{background:var(--leaf-2,#3f8f49);color:#fff}
+.hole .mctl button svg{width:18px;height:18px}
+.hole .mctl .bmseg{border:0;padding:0;margin:0;gap:7px}
+.hole .mctl .bmseg .cv{display:none}
+.hole .bmg{bottom:auto;top:8px}
+.hole .film{left:auto;max-width:min(760px,calc(100% - 90px))}
+.hole>.mctl,.ui.scl .hole>.mctl{right:6px}
+.ui.scl{padding-right:0}
+/* o'ng panelni yig'ish tugmasi ham shu ustunda (Ekran ustida), faqat belgi */
+.hole .mctl #shide{position:static!important;transform:none!important;writing-mode:horizontal-tb!important;width:40px!important;height:40px!important;padding:0!important;animation:none!important;z-index:auto!important;right:auto!important;top:auto!important}
+.hole .mctl #shide span{display:none}
+/* o'ng panel: Kontur va Rasterlar kartasi bir xil balandlikda; pastki karta panel oxirigacha cho'ziladi */
+.side>.vcard{flex:1 0 auto}
+html[data-theme="light"] .hole .mctl button{box-shadow:0 4px 14px rgba(60,48,30,.18)}
+</style>
+      <div class="film" id="film" hidden role="region" aria-label="Oylar bo'yicha kontur rastrlari"></div>
+<style id="pcpanel-css">/* kontur atributlari o'ng panelda (Rasterlar kartasi o'rnida) */
+.rcard .rtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border-radius:10px;background:var(--glass-2)}
+.rcard .rtabs[hidden]{display:none}
+.rcard .rtabs button{padding:6px 8px;border-radius:8px;font:600 12.5px var(--body);color:var(--tx-2);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcard .rtabs button:hover{color:var(--tx)}
+.rcard .rtabs button[aria-selected="true"]{background:var(--leaf-2,#3f8f49);color:#fff}
+.rcard.rv2{display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+.rcard.rv2>.rtabs{grid-row:1}
+.rcard.rv2>.rview,.rcard.rv2>.pcard{grid-row:2;grid-column:1;min-width:0}
+.rcard>.rview{display:flex;flex-direction:column;gap:9px}
+/* both views share one cell: the card is always as tall as the taller of the two; the other one is only made invisible */
+.rcard.kmode>.rview{visibility:hidden}
+.rcard.rv2:not(.kmode)>.pcard{visibility:hidden}
+.rcard .pcard{position:relative!important;left:auto!important;top:auto!important;width:auto;z-index:auto;background:transparent!important;border:0!important;box-shadow:none!important;padding:2px 2px 0;cursor:auto;font-size:13.5px;gap:8px}
+.rcard .pcard .x{right:0;top:0}
+.rcard .pcard .t{font-size:17px;padding-right:28px}
+.rcard .pcard .yrs button{padding:6px 0}
+</style>
       <div class="mctl" id="mctl">
         <div class="bmseg" id="bm" role="group" aria-label="Asosiy xarita">
           <button data-b="maps" id="bbm" aria-expanded="false" title="Asosiy xaritani tanlash"><svg viewBox="0 0 16 16"><path d="M8 2 14.5 5.3 8 8.6 1.5 5.3z"/><path d="m1.5 8.2 6.5 3.3 6.5-3.3M1.5 11 8 14.3 14.5 11"/></svg>Maps<svg class="cv" viewBox="0 0 10 10"><path d="m6.5 2-3 3 3 3"/></svg></button>
@@ -792,6 +859,7 @@ if(t&&t.exp>n+60000&&(!t.keep||t.keep>n)&&!/[?&]code=/.test(location.search))doc
       </div>
       <aside class="side" id="side" aria-label="Rasterlar va indeks qiymatlari">
         <section class="card rcard" id="rcard">
+          <div class="rtabs" id="rtabs" hidden role="tablist"></div>
           <header><div><h2>Rasterlar</h2><small id="r-per"></small></div></header>
           <div class="rgrid" id="rgrid"></div>
           <div class="rleg" id="rleg" hidden></div>
@@ -893,6 +961,8 @@ var D={
 "Qishloq chegaralari":["Village boundaries","Границы деревень","ကျေးရွာနယ်နိမိတ်များ"],
 "Kontur shaffofligi":["Contour opacity","Прозрачность контуров","ကွက်များ၏ ပွင့်လင်းမှု"],
 "Kontur":["Contour","Контур","ကွက်"],
+"Oylar bo'yicha: kadrni bosing — xarita o'sha oyga o'tadi":["By month: click a frame to show that month on the map","По месяцам: нажмите кадр — карта переключится на этот месяц","လအလိုက်: ဘောင်ကို နှိပ်ပါ — မြေပုံသည် ထိုလသို့ ပြောင်းမည်"],
+"Oylar bo'yicha kontur rastrlari":["Contour rasters by month","Растры контура по месяцам","လအလိုက် မြေကွက် raster များ"],
 "Qishloqni tanlash":["Select village","Выбрать деревню","ကျေးရွာကို ရွေးရန်"],
 "Sun'iy yo'ldosh surati relyef ustida":["Satellite imagery on 3D terrain","Спутниковый снимок на рельефе","မြေမျက်နှာသွင်ပြင်ပေါ်ရှိ ဂြိုဟ်တုဓာတ်ပုံ"],
 "Butun dunyo xaritasi":["World map","Карта мира","ကမ္ဘာ့မြေပုံ"],
@@ -2095,6 +2165,110 @@ function pickParcel(id,pt,ll){
   map.setFeatureState({source:'parcels',id:id},{ps:true});pcard();ivals();
   loadPser(id).then(function(){if(PS===id){chart1();chart2();pcard();ivals()}}).catch(function(e){if(window.console)console.warn('kontur qatori',e)});
 }
+/* ---------- months filmstrip for the picked contour: the index raster under the contour for every month (clipped along
+   its outline), the contour's monthly value and the image date; a click switches the portal to that month ---------- */
+var FB={},FBK=[],FT={},FTK=[],FQ=[],FBUSY=false,FOBS=null,FKEY='';
+function fBlob(p,ix){var k=p+'/'+ix;if(FB[k])return FB[k];FBK.push(k);if(FBK.length>40){var o=FBK.shift();delete FB[o]}
+  return FB[k]=RAS.get('r/'+k+'.png').then(function(r){return r.blob()}).catch(function(e){delete FB[k];throw e})}
+function fPers(ix){if(!RM||!RM.periods)return [];return Object.keys(RM.periods).filter(function(p){return /^\d{4}-\d\d$/.test(p)&&RM.periods[p][ix]}).sort()}
+function fVal(p,ix){var P=SER.P&&SER.P.id===PS?SER.P[ix]:null;if(!P)return undefined;var yi=YEARS.indexOf(+p.slice(0,4)),m=+p.slice(5,7);return yi<0?null:P.m[yi][m-1]}
+function fDate(p,ix){var d=RM.periods[p][ix].date;return d?d.split('-').reverse().join('.'):MONUZ[+p.slice(5,7)-1]+' '+p.slice(0,4)}
+/* one thumbnail: crop the code raster to the contour bbox, colour with the period's ramp, cut along the outline */
+function fDraw(p,ix,id,cv){
+  var key=p+'|'+ix+'|'+id;
+  if(FT[key]){var c0=cv.getContext('2d');c0.clearRect(0,0,cv.width,cv.height);c0.drawImage(FT[key],0,0,cv.width,cv.height);return Promise.resolve()}
+  var pk=PMC()&&PMC()[id];if(!pk||!pk.r.length)return Promise.resolve();
+  return fBlob(p,ix).then(function(b){return createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'})}).then(function(bm){
+    var P0=maplibregl.MercatorCoordinate.fromLngLat(RM.bounds[0]),P2=maplibregl.MercatorCoordinate.fromLngLat(RM.bounds[2]),bb=pk.b;
+    var Wc=cv.width,Hc=cv.height,bw=bb[2]-bb[0],bh=bb[3]-bb[1],sc=Math.min(Wc*.86/bw,Hc*.78/bh);
+    var a0=(bb[0]+bb[2])/2-Wc/2/sc,a1=(bb[0]+bb[2])/2+Wc/2/sc,c0=(bb[1]+bb[3])/2-Hc/2/sc*1.08,c1=c0+Hc/sc;
+    var gw=bm.width/(P2.x-P0.x),gh=bm.height/(P2.y-P0.y);
+    var sx=Math.floor((a0-P0.x)*gw),sy=Math.floor((c0-P0.y)*gh),ex=Math.ceil((a1-P0.x)*gw),ey=Math.ceil((c1-P0.y)*gh),sw=Math.max(1,ex-sx),sh=Math.max(1,ey-sy);
+    var t=document.createElement('canvas');t.width=sw;t.height=sh;var tx=t.getContext('2d',{willReadFrequently:true});tx.imageSmoothingEnabled=false;
+    tx.drawImage(bm,sx,sy,sw,sh,0,0,sw,sh);bm.close&&bm.close();
+    var im=tx.getImageData(0,0,sw,sh),d=im.data,lut=[];for(var q=0;q<51;q++){var hc=rcol(ix,p,q);lut[q]=hc?hex(hc):null}
+    for(var i=0;i<d.length;i+=4){var cc=lut[d[i]];if(cc&&d[i+3]){d[i]=cc[0];d[i+1]=cc[1];d[i+2]=cc[2];d[i+3]=255}else d[i+3]=0}
+    tx.putImageData(im,0,0);
+    var o=document.createElement('canvas');o.width=Wc;o.height=Hc;var ox=o.getContext('2d');ox.imageSmoothingEnabled=false;
+    /* source pixel (sx,sy) sits at mercator P0 + sx/gw: place the crop so the grid stays exact */
+    var X0=(P0.x+sx/gw-a0)*sc,Y0=(P0.y+sy/gh-c0)*sc;ox.drawImage(t,X0,Y0,sw/gw*sc,sh/gh*sc);
+    var path=new Path2D();pk.r.forEach(function(a){path.moveTo((a[0]-a0)*sc,(a[1]-c0)*sc);for(var k=2;k<a.length;k+=2)path.lineTo((a[k]-a0)*sc,(a[k+1]-c0)*sc);path.closePath()});
+    ox.globalCompositeOperation='destination-in';ox.fill(path,'evenodd');ox.globalCompositeOperation='source-over';
+    ox.lineWidth=2;ox.strokeStyle='rgba(255,255,255,.95)';ox.stroke(path);
+    FT[key]=o;FTK.push(key);if(FTK.length>400){delete FT[FTK.shift()]}
+    var cx=cv.getContext('2d');cx.clearRect(0,0,Wc,Hc);cx.drawImage(o,0,0);
+  });
+}
+function fPump(){if(FBUSY)return;var j=FQ.shift();if(!j)return;
+  if(!j.el.isConnected||j.k!==FKEY){fPump();return}
+  FBUSY=true;j.el.classList.add('ld');
+  fDraw(j.p,j.ix,j.id,j.el.querySelector('canvas')).catch(function(e){if(window.console)console.warn('film',j.p,e)})
+    .then(function(){j.el.classList.remove('ld');FBUSY=false;fPump()})}
+function filmPlace(){var el=$('film'),h=$('hole'),m=$('mctl');if(!el||el.hidden||!h)return;
+  var r=m&&m.offsetParent?h.clientWidth-m.offsetLeft+10:16;el.style.right=Math.max(16,r)+'px';
+  /* the "Ochish" button (chart row folded) sits at the bottom centre: the strip goes above it */
+  var bs=$('bshow'),bt=8;if(bs&&!bs.hidden&&bs.offsetParent){var hr=h.getBoundingClientRect(),br=bs.getBoundingClientRect();if(br.width)bt=Math.max(8,Math.round(hr.bottom-br.top)+6)}el.style.bottom=bt+'px'}
+(function(){var bs=$('bshow');if(bs&&window.MutationObserver)new MutationObserver(function(){setTimeout(function(){try{filmPlace()}catch(e){}},60)}).observe(bs,{attributes:true,attributeFilter:['hidden','style']})})();
+function filmVals(){var el=$('film');if(!el||el.hidden)return;var ix=el.dataset.ix,vs=[];
+  el.querySelectorAll('.fc').forEach(function(b){var v=fVal(b.dataset.p,ix),e=b.querySelector('.fv');e.textContent=v===undefined?'…':v==null?L('Ma\'lumot yo\'q'):iv(v);b.classList.toggle('nd',v==null);if(v!=null)vs.push(v)});
+  var sc=$('fl-sc');if(!sc)return;
+  if(!vs.length){sc.style.visibility='hidden';return}sc.style.visibility='';
+  var lo=Math.min.apply(null,vs),hi=Math.max.apply(null,vs),cur=fVal(rPer(),ix);
+  sc.querySelector('.hi').textContent=iv(hi);sc.querySelector('.lo').textContent=iv(lo);
+  var hd=sc.querySelector('.hd');hd.style.display=cur==null?'none':'';if(cur!=null)hd.style.top=(hi>lo?(hi-cur)/(hi-lo)*100:50)+'%'}
+function filmShow(){
+  var el=$('film');if(!el)return;
+  var ix=S.ix,ps=fPers(ix);
+  if(PS<0||!RM||!ps.length||!PMC()){el.hidden=true;FKEY='';return}
+  var key=PS+'|'+ix+'|'+ps.length,cur=S.p5||!S.m?'':rPer();
+  if(FKEY!==key||el.hidden){
+    FKEY=key;FQ=[];el.dataset.ix=ix;
+    var gr=RM.color&&RM.color[ix]?RM.color[ix]:null,grad=gr?'linear-gradient(to top,'+[1,10,20,30,40,50].map(function(i){return gr[i]}).filter(Boolean).join(',')+')':'linear-gradient(to top,#dd2c21,#fac447,#31842d)';
+    el.innerHTML='<div class="fl-h"><b>'+RNAME[ix]+' · '+L('Kontur')+' #'+(PS+1)+'</b><small>'+L('Oylar bo\'yicha: kadrni bosing — xarita o\'sha oyga o\'tadi')+'</small><button type="button" class="x" aria-label="'+L('Yopish')+'">&times;</button></div>'+
+      '<div class="fl-r"><div class="fl-s" id="fl-s">'+ps.map(function(p){return '<button type="button" class="fc" data-p="'+p+'" title="'+rLabel(p).replace(/"/g,'&quot;')+'"><canvas width="300" height="208"></canvas><b class="fv">…</b><span class="fd">'+fDate(p,ix)+'</span><i class="ok"></i></button>'}).join('')+'</div>'+
+      '<div class="fl-sc" id="fl-sc"><span class="hi"></span><div class="tr" style="background:'+grad+'"><i class="hd"></i></div><span class="lo"></span></div></div>';
+    el.hidden=false;filmPlace();
+    if(FOBS)FOBS.disconnect();
+    var s=$('fl-s');
+    FOBS='IntersectionObserver' in window?new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&!e.target.dataset.q){e.target.dataset.q='1';FQ.push({el:e.target,p:e.target.dataset.p,ix:ix,id:PS,k:FKEY})}});
+      FQ.sort(function(a,b){return a.el.getBoundingClientRect().left-b.el.getBoundingClientRect().left});fPump()},{root:s,rootMargin:'0px 320px'}):null;
+    s.querySelectorAll('.fc').forEach(function(b){if(FOBS)FOBS.observe(b);else FQ.push({el:b,p:b.dataset.p,ix:ix,id:PS,k:FKEY})});
+    if(!FOBS)fPump();
+    el.querySelector('.x').onclick=function(){pickParcel(-1)};
+    s.onclick=function(e){var b=e.target.closest('.fc');if(!b)return;var p=b.dataset.p,yi=YEARS.indexOf(+p.slice(0,4)),m=+p.slice(5,7);if(yi<0)return;
+      S.p5=false;S.y=yi;S.m=m;render();if(!R.on&&RM.periods[p]&&RM.periods[p][S.ix])showRaster(S.ix)};
+    s.onwheel=function(e){if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();s.scrollLeft+=e.deltaY}};
+    var tgt=s.querySelector('.fc[data-p="'+(cur||ps[ps.length-1])+'"]');if(tgt){s.style.scrollBehavior='auto';s.scrollLeft=tgt.offsetLeft-s.clientWidth/2+tgt.offsetWidth/2;s.style.scrollBehavior=''}
+  }
+  el.querySelectorAll('.fc').forEach(function(b){b.classList.toggle('on',b.dataset.p===cur)});
+  var on=el.querySelector('.fc.on'),s2=$('fl-s');if(on&&s2){var l=on.offsetLeft,r=l+on.offsetWidth;if(l<s2.scrollLeft||r>s2.scrollLeft+s2.clientWidth)s2.scrollLeft=l-s2.clientWidth/2+on.offsetWidth/2}
+  filmVals();
+}
+var pickParcel0=pickParcel;pickParcel=function(id){RV=id>=0?'k':'r';var r=pickParcel0.apply(this,arguments);try{rvPaint();filmShow();if(id>=0)loadPser(id).then(function(){if(PS===id)filmVals()},function(){})}catch(e){}return r};
+var pcard0=pcard;pcard=function(){var r=pcard0.apply(this,arguments);try{rvPaint()}catch(e){}return r};
+var render0=render;render=function(){var r=render0.apply(this,arguments);try{if(typeof PS!=='undefined')filmShow()}catch(e){}return r};
+addEventListener('resize',function(){try{filmPlace()}catch(e){}});
+/* ---------- the picked contour's attributes live in the right panel, in place of the "Rasterlar" card (default view = rasters);
+   a contour click opens them there, the two tabs on top switch back and forth ---------- */
+/* map buttons into three groups of the right-edge column: Maps + 3D / Tozalash + Full / Ekran */
+(function(){var m=$('mctl');if(!m||m.querySelector('.mg'))return;
+  var mk=function(ids){var g=document.createElement('div');g.className='mg';ids.forEach(function(i){var e=$(i);if(e)g.appendChild(e)});m.appendChild(g)};
+  mk(['bm']);mk(['breset','bfull']);mk(['bfs']);
+  /* the side-fold tab is moved into .ui later in the script: take it into the last group afterwards */
+  setTimeout(function(){var b=$('shide'),f=$('bfs');if(b&&f&&f.parentNode)f.parentNode.insertBefore(b,f)},0)})();
+var RV='r';
+function rvPaint(){
+  var rc=$('rcard'),el=$('pcard'),tb=$('rtabs');if(!rc||!el||!tb)return;
+  if(el.parentNode!==rc)rc.insertBefore(el,tb.nextSibling);
+  if(!rc.querySelector('.rview')){var rv=document.createElement('div');rv.className='rview';
+    [].slice.call(rc.children).forEach(function(c){if(c!==tb&&c!==el)rv.appendChild(c)});rc.appendChild(rv);rc.classList.add('rv2')}
+  el.onpointerdown=null;el.classList.remove('drag');
+  var pk=typeof PS!=='undefined'&&PS>=0;if(!pk)RV='r';
+  tb.hidden=!pk;rc.classList.toggle('kmode',pk&&RV==='k');el.hidden=!pk;
+  if(pk)tb.innerHTML='<button type="button" role="tab" data-v="r" aria-selected="'+(RV==='r')+'">'+L('Rasterlar')+'</button>'+
+    '<button type="button" role="tab" data-v="k" aria-selected="'+(RV==='k')+'">'+L('Kontur')+' #'+(PS+1)+'</button>';
+}
+(function(){var tb=$('rtabs');if(tb)tb.onclick=function(e){var b=e.target.closest('button');if(!b)return;RV=b.dataset.v;if(RV==='k')pcard();rvPaint()}})();
 function pcard(){
   var el=$('pcard'),id=PS;if(id<0)return;
   var nm=stn(S.ix),v=V[VI[id]],k=KS?KS[id]:0,a=PAREA?PAREA[id]:0;
@@ -2554,7 +2728,7 @@ map.on('load',function(){
       if(vf){select(vf.properties.v===S.sel?-1:vf.properties.v);return}
       /* click outside the township: drop every pick and go back to the district view, without moving the map */
       if(S.sel>=0||S.fs){S.sel=-1;S.fs=0;render();paint()}});
-    map.on('movestart',function(){if(PS>=0&&!PCD)$('pcard').hidden=true});
+    map.on('movestart',function(){if(PS>=0&&!PCD&&!$('pcard').closest('.rcard'))$('pcard').hidden=true});
     map.on('moveend',function(){if(R.mask&&R.cv&&!(R.vw&&R.vw.pk))rasShow();cveil()});
     mapTheme();
     map.on('moveend',function(){if(PS>=0){var c=map.project(PCEN||map.getCenter());PSpt={x:c.x,y:c.y};pcard()}});
