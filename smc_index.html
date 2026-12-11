@@ -2708,7 +2708,8 @@ map.on('load',function(){
       var e2=lastPt,pf=hitParcel(e2.point),vf=map.queryRenderedFeatures(e2.point,{layers:['vill-hit']})[0];
       setHv(pf?pf.id:-1);
       map.getCanvas().style.cursor=pf||vf?'pointer':'';
-      if(rHover(e2.point,e2.lngLat)){hov.hidden=true;return}
+      /* no raster value card over the raster: the short contour label (village · ha · status) is shown instead */
+      $('rtip').hidden=true;
       if(!vf){hov.hidden=true;return}
       var v=V[vf.properties.v];
       var kk=pf&&KS?(KS[pf.id]<5?KS[pf.id]:0):0,nm=stn(S.ix);
